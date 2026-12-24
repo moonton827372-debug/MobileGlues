@@ -1,5 +1,7 @@
 name: Build MobileGlues for Android
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -42,3 +44,10 @@ jobs:
         with:
           name: MobileGlues-patched-apk
           path: MobileGlues-patched.apk
+      - name: Publish the APK for direct download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "patched-${{ github.run_number }}" MobileGlues-patched.apk -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "MobileGlues patched (test ${{ github.run_number }})" \
+            --notes "Untested build with the image support patch. Uninstall the original MobileGlues first."
