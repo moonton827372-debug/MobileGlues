@@ -17,3 +17,28 @@ jobs:
         with:
           name: MobileGlues-android-arm64
           path: build/**/*.so
+      - name: Repack the official APK with the patched library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download -R MobileGL-Dev/MobileGlues-release -p '*.apk' -D official
+          ls -l official
+          APK=$(ls official/*.apk | head -1)
+          SO=$(find build -name libmobileglues.so | head -1)
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libmobileglues.so'
+          mkdir -p pkg/lib/arm64-v8a
+          cp "$SO" pkg/lib/arm64-v8a/
+          "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip pkg/lib/arm64-v8a/libmobileglues.so
+          cp "$APK" unsigned.apk
+          zip -q -d unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.MF' || true
+          (cd pkg && zip -q -0 ../unsigned.apk lib/arm64-v8a/libmobileglues.so)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT"/zipalign -f -P 16 4 unsigned.apk aligned.apk
+          keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname CN=test
+          "$BT"/apksigner sign --ks key.jks --ks-pass pass:android --out MobileGlues-patched.apk aligned.apk
+          "$BT"/apksigner verify MobileGlues-patched.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MobileGlues-patched-apk
+          path: MobileGlues-patched.apk
