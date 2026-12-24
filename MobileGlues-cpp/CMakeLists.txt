@@ -99,6 +99,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     gl/framebuffer.cpp
     gl/texture.cpp
     gl/drawing.cpp
+    gl/image_compat.cpp
     gl/multidraw.cpp
     bench/multidraw_bench.cpp
     gl/mg.cpp

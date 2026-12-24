@@ -6,6 +6,7 @@
 // End of Source File Header
 
 #include "drawing.h"
+#include "image_compat.h"
 #include "restart.h"
 #include "buffer.h"
 #include "framebuffer.h"
@@ -195,6 +196,7 @@ void setupBufferTextureUniforms(GLuint program) {
 
 void prepareForDraw() {
     LOG_D("prepareForDraw...")
+    mg_image_apply(gl_state->current_program);
     if (hardware->emulate_texture_buffer) {
         setupBufferTextureUniforms(gl_state->current_program);
     }
@@ -230,6 +232,7 @@ void glBindImageTexture(GLuint unit, GLuint texture, GLint level, GLboolean laye
     LOG()
     LOG_D("glBindImageTexture, unit: %d, texture: %d, level: %d, layered: %d, layer: %d, access: %d, format: %d", unit,
           texture, level, layered, layer, access, format)
+    mg_image_on_bind(unit, texture, level, layered, layer, access, format);
     GLES.glBindImageTexture(unit, texture, level, layered, layer, access, format);
     CHECK_GL_ERROR
 }
@@ -237,6 +240,7 @@ void glBindImageTexture(GLuint unit, GLuint texture, GLint level, GLboolean laye
 void glUniform1i(GLint location, GLint v0) {
     LOG()
     LOG_D("glUniform1i, location: %d, v0: %d", location, v0)
+    if (mg_image_on_uniform1i(gl_state->current_program, location, v0)) return;
     GLES.glUniform1i(location, v0);
     CHECK_GL_ERROR
 }
@@ -245,7 +249,22 @@ void glDispatchCompute(GLuint num_groups_x, GLuint num_groups_y, GLuint num_grou
     LOG()
     LOG_D("glDispatchCompute, num_groups_x: %d, num_groups_y: %d, num_groups_z: %d", num_groups_x, num_groups_y,
           num_groups_z)
+    mg_image_apply(gl_state->current_program);
     GLES.glDispatchCompute(num_groups_x, num_groups_y, num_groups_z);
+    CHECK_GL_ERROR
+}
+
+void glDrawArrays(GLenum mode, GLint first, GLsizei count) {
+    LOG()
+    prepareForDraw();
+    GLES.glDrawArrays(mode, first, count);
+    CHECK_GL_ERROR
+}
+
+void glDispatchComputeIndirect(GLintptr indirect) {
+    LOG()
+    mg_image_apply(gl_state->current_program);
+    GLES.glDispatchComputeIndirect(indirect);
     CHECK_GL_ERROR
 }
 

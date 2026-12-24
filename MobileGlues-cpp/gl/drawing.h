@@ -65,6 +65,8 @@ extern "C"
                                              GLenum access, GLenum format);
     GLAPI GLAPIENTRY void glDispatchCompute(GLuint num_groups_x, GLuint num_groups_y, GLuint num_groups_z);
     GLAPI GLAPIENTRY void glMemoryBarrier(GLbitfield barriers);
+    GLAPI GLAPIENTRY void glDrawArrays(GLenum mode, GLint first, GLsizei count);
+    GLAPI GLAPIENTRY void glDispatchComputeIndirect(GLintptr indirect);
     GLAPI GLAPIENTRY void glUniform1i(GLint location, GLint v0);
 
 #ifdef __cplusplus

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: LGPL-2.1-only
 // End of Source File Header
 
+#include "image_compat.h"
 #include <regex.h>
 #include "GL/glext.h"
 #include "GLES3/gl32.h"
@@ -298,6 +299,7 @@ void glLinkProgram(GLuint program) {
     }
 
     GLES.glLinkProgram(program);
+    mg_image_on_link(program);
     apply_uniform_defaults(program);
 
     CHECK_GL_ERROR

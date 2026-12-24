@@ -227,11 +227,52 @@ std::string forceSupporterOutput(const std::string& glslCode) {
 }
 
 std::string removeLayoutBinding(const std::string& glslCode) {
-    static std::regex bindingRegex(R"(layout\s*\(\s*binding\s*=\s*\d+\s*\)\s*)");
-    std::string result = std::regex_replace(glslCode, bindingRegex, "");
-    static std::regex bindingRegex2(R"(layout\s*\(\s*binding\s*=\s*\d+\s*,)");
-    result = std::regex_replace(result, bindingRegex2, "layout(");
+    static const std::regex bindingRegex(R"(layout\s*\(\s*binding\s*=\s*\d+\s*\)\s*)");
+    static const std::regex bindingRegex2(R"(layout\s*\(\s*binding\s*=\s*\d+\s*,)");
+    static const std::regex imageRegex(R"(\buniform\b[^;{]*\b[iu]?image(2D|3D|Cube|2DArray|Buffer)\b)");
+    std::string result;
+    size_t start = 0;
+    while (start < glslCode.size()) {
+        size_t end = glslCode.find('\n', start);
+        end = end == std::string::npos ? glslCode.size() : end + 1;
+        std::string line = glslCode.substr(start, end - start);
+        // Image units cannot be set with glUniform1i on GLES, so keep their binding.
+        if (!std::regex_search(line, imageRegex)) {
+            line = std::regex_replace(line, bindingRegex, "");
+            line = std::regex_replace(line, bindingRegex2, "layout(");
+        }
+        result += line;
+        start = end;
+    }
     return result;
+}
+
+// GLES usually allows only 8 image units, while auto-mapped bindings can be higher.
+std::string compactImageBindings(const std::string& essl) {
+    static const std::regex decl(
+        R"(binding\s*=\s*(\d+)(?=[^;{]*\buniform\b[^;{]*\b[iu]?image(2D|3D|Cube|2DArray|Buffer)\b))");
+    bool used[8] = {};
+    for (std::sregex_iterator it(essl.begin(), essl.end(), decl), end; it != end; ++it) {
+        const int n = std::stoi((*it)[1].str());
+        if (n < 8) used[n] = true;
+    }
+    std::string result;
+    size_t last = 0;
+    for (std::sregex_iterator it(essl.begin(), essl.end(), decl), end; it != end; ++it) {
+        int n = std::stoi((*it)[1].str());
+        if (n >= 8) {
+            for (int f = 0; f < 8; ++f) {
+                if (!used[f]) {
+                    used[f] = true;
+                    n = f;
+                    break;
+                }
+            }
+        }
+        result += essl.substr(last, it->position(1) - last) + std::to_string(n);
+        last = it->position(1) + it->length(1);
+    }
+    return result + essl.substr(last);
 }
 
 void trim(std::string& str) {
@@ -770,6 +811,7 @@ std::string GLSLtoGLSLES_2(const char* glsl_code, GLenum glsl_type, uint essl_ve
     if (glsl_type != GL_COMPUTE_SHADER) {
         essl = removeLayoutBinding(essl);
     }
+    essl = compactImageBindings(essl);
     essl = processOutColorLocations(essl);
     essl = forceSupporterOutput(essl);
 
