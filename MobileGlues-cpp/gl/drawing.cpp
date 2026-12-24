@@ -233,7 +233,9 @@ void glBindImageTexture(GLuint unit, GLuint texture, GLint level, GLboolean laye
     LOG_D("glBindImageTexture, unit: %d, texture: %d, level: %d, layered: %d, layer: %d, access: %d, format: %d", unit,
           texture, level, layered, layer, access, format)
     mg_image_on_bind(unit, texture, level, layered, layer, access, format);
-    GLES.glBindImageTexture(unit, texture, level, layered, layer, access, format);
+    TextureObject* object = texture ? mgGetTexObjectByID(texture) : nullptr;
+    const GLenum unit_format = object ? static_cast<GLenum>(object->internal_format) : format;
+    GLES.glBindImageTexture(unit, texture, level, layered, layer, access, unit_format);
     CHECK_GL_ERROR
 }
 

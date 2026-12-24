@@ -4,6 +4,7 @@
 //   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
 // SPDX-License-Identifier: LGPL-2.1-only
 // End of Source File Header
+#include "es_compat.h"
 #include "glsl_for_es.h"
 
 #include <glslang/Public/ShaderLang.h>
@@ -787,6 +788,7 @@ std::string GLSLtoGLSLES_2(const char* glsl_code, GLenum glsl_type, uint essl_ve
     std::string correct_glsl_str = preprocess_glsl(glsl_code, glsl_type);
     LOG_D("Firstly converted GLSL:\n%s", correct_glsl_str.c_str())
     int glsl_version = get_or_add_glsl_version(correct_glsl_str);
+    correct_glsl_str = mg_compat_desktop_glsl(correct_glsl_str, glsl_type == GL_COMPUTE_SHADER);
 
     if (!glslang_inited) {
         glslang::InitializeProcess();
@@ -812,6 +814,7 @@ std::string GLSLtoGLSLES_2(const char* glsl_code, GLenum glsl_type, uint essl_ve
         essl = removeLayoutBinding(essl);
     }
     essl = compactImageBindings(essl);
+    essl = mg_compat_essl_images(essl);
     essl = processOutColorLocations(essl);
     essl = forceSupporterOutput(essl);
 
